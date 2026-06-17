@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ghost Chat — Ephemeral Private Messaging</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0a0e1a;
+    --void: #05080f;
+    --panel: #0f1422;
+    --panel2: #161c2e;
+    --border: #1e2740;
+    --border2: #2a3452;
+    --cyan: #00d4ff;
+    --cyan-dim: rgba(0,212,255,0.12);
+    --cyan-glow: rgba(0,212,255,0.06);
+    --text: #e8eaf0;
+    --text-muted: #6b7394;
+    --text-dim: #3a4158;
+    --green: #00ff88;
+    --green-dim: rgba(0,255,136,0.1);
+    --red: #ff4d6a;
+    --red-dim: rgba(255,77,106,0.1);
+    --amber: #ffb347;
+    --amber-dim: rgba(255,179,71,0.1);
+  }
+
+  body {
+    background: var(--void);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    width: 100%;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--navy);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+
+  .logo-icon {
+    width: 28px;
+    height: 28px;
+    position: relative;
+  }
+
+  .logo-icon svg { width: 100%; height: 100%; }
+
+  .status-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+
+  /* ── MAIN WRAPPER ── */
+  .main {
+    width: 100%;
+    max-width: 560px;
+    padding: 0 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; flex-direction: column; align-items: center; padding: 48px 0; gap: 32px; }
+  .screen.active { display: flex; }
+
+  /* ── HERO ── */
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+
+  .hero-title {
+    font-size: 36px;
+    font-weight: 300;
+    text-align: center;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .hero-title em {
+    font-style: normal;
+    color: var(--cyan);
+  }
+
+  .hero-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.7;
+    max-width: 380px;
+  }
+
+  /* ── ACTION CARDS ── */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .action-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 20px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+    align-items: center;
+  }
+
+  .action-card:hover {
+    border-color: var(--border2);
+    background: var(--panel2);
+  }
+
+  .action-card.primary { border-color: rgba(0,212,255,0.3); }
+  .action-card.primary:hover { border-color: rgba(0,212,255,0.6); background: rgba(0,212,255,0.05); }
+
+  .action-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .action-icon.cyan { background: var(--cyan-dim); color: var(--cyan); }
+  .action-icon.muted { background: var(--border); color: var(--text-muted); }
+
+  .action-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .action-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* ── FEATURE PILLS ── */
+  .features {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .feat-pill {
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── KEY GENERATOR ── */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    align-self: flex-start;
+    width: 100%;
+  }
+
+  .duration-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  .dur-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 8px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    text-align: center;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .dur-btn .dur-num { font-size: 20px; color: var(--text); font-weight: 700; }
+  .dur-btn .dur-unit { font-size: 9px; letter-spacing: 0.1em; }
+
+  .dur-btn:hover { border-color: var(--border2); color: var(--text); }
+  .dur-btn.selected { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+  .dur-btn.selected .dur-num { color: var(--cyan); }
+
+  /* ── KEY DISPLAY ── */
+  .key-block {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .key-block::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 120px;
+    background: radial-gradient(ellipse, rgba(0,212,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .key-label { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.2em; color: var(--text-muted); }
+
+  .key-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    user-select: all;
+  }
+
+  .key-expiry {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s ease-in-out infinite; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .copy-btn {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .copy-btn:hover { color: var(--text); border-color: var(--cyan); }
+  .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    width: 100%;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+    border: none;
+  }
+
+  .btn-primary {
+    background: var(--cyan);
+    color: var(--void);
+    font-weight: 700;
+  }
+  .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+  /* ── JOIN SCREEN ── */
+  .key-input-wrap {
+    width: 100%;
+    position: relative;
+  }
+
+  .key-input {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    color: var(--cyan);
+    text-align: center;
+    letter-spacing: 0.15em;
+    outline: none;
+    transition: border-color 0.2s;
+    text-transform: uppercase;
+  }
+
+  .key-input::placeholder { color: var(--text-dim); font-size: 14px; letter-spacing: 0.05em; }
+  .key-input:focus { border-color: rgba(0,212,255,0.4); }
+  .key-input.error { border-color: var(--red); color: var(--red); }
+
+  .input-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 8px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .input-hint.err { color: var(--red); }
+
+  /* ── NICKNAME ── */
+  .nick-input {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .nick-input::placeholder { color: var(--text-muted); }
+  .nick-input:focus { border-color: rgba(0,212,255,0.4); }
+
+  /* ── CHAT SCREEN ── */
+  #screen-chat {
+    padding: 0;
+    height: 100vh;
+    max-height: 100vh;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    flex-direction: column;
+    background: var(--void);
+    z-index: 200;
+    display: none;
+    max-width: 100%;
+  }
+  #screen-chat.active { display: flex; }
+
+  .chat-header {
+    background: var(--navy);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .chat-session-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .chat-session-id {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--cyan);
+    letter-spacing: 0.08em;
+  }
+
+  .chat-timer {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .timer-ring {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+  }
+
+  .chat-controls { display: flex; gap: 8px; align-items: center; }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 16px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { border-color: var(--border2); color: var(--text); }
+  .icon-btn.danger:hover { border-color: var(--red); color: var(--red); }
+
+  /* ── MESSAGES ── */
+  .messages-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 700px;
+    width: 100%;
+    margin: 0 auto;
+    align-self: stretch;
+  }
+
+  .msg-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .msg-row.me { align-items: flex-end; }
+  .msg-row.them { align-items: flex-start; }
+  .msg-row.system { align-items: center; }
+
+  .msg-nick {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    padding: 0 4px;
+  }
+
+  .msg-bubble {
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    max-width: 80%;
+    word-break: break-word;
+  }
+
+  .msg-row.me .msg-bubble {
+    background: var(--cyan);
+    color: var(--void);
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg-row.them .msg-bubble {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg-row.system .msg-bubble {
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+
+  .msg-time {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    padding: 0 4px;
+  }
+
+  /* ── INPUT BAR ── */
+  .input-bar {
+    background: var(--navy);
+    border-top: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    flex-shrink: 0;
+    max-width: 700px;
+    width: 100%;
+    align-self: center;
+  }
+
+  .msg-textarea {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    resize: none;
+    min-height: 46px;
+    max-height: 120px;
+    line-height: 1.5;
+    transition: border-color 0.2s;
+  }
+  .msg-textarea::placeholder { color: var(--text-muted); }
+  .msg-textarea:focus { border-color: rgba(0,212,255,0.35); }
+
+  .send-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: var(--cyan);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--void);
+    font-size: 18px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* ── COUNTDOWN WARNING ── */
+  .countdown-bar {
+    height: 2px;
+    background: var(--cyan);
+    transition: width 1s linear, background 0.5s;
+    width: 100%;
+  }
+
+  /* ── EXPIRE OVERLAY ── */
+  .expire-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5,8,15,0.92);
+    z-index: 500;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    text-align: center;
+    padding: 32px;
+  }
+  .expire-overlay.active { display: flex; }
+  .expire-title { font-size: 28px; font-weight: 300; color: var(--text); }
+  .expire-sub { font-size: 14px; color: var(--text-muted); line-height: 1.7; max-width: 320px; }
+  .expire-icon { font-size: 48px; }
+
+  /* ── TOOLTIP ── */
+  .tooltip {
+    position: fixed;
+    background: var(--panel2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 999;
+  }
+  .tooltip.show { opacity: 1; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ── TYPING INDICATOR ── */
+  .typing-indicator {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 14px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    border-bottom-left-radius: 4px;
+    width: fit-content;
+  }
+  .typing-indicator.visible { display: flex; }
+  .typing-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--text-muted);
+    animation: typing-bounce 1.4s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing-bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+
+  /* ── GHOST ANIMATION (home) ── */
+  .ghost-svg { opacity: 0.5; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 480px) {
+    .duration-grid { grid-template-columns: repeat(2, 1fr); }
+    .action-row { grid-template-columns: 1fr; }
+    .hero-title { font-size: 28px; }
+    .key-value { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M14 2C8.48 2 4 6.48 4 12v10l3-2 3 2 3-2 3 2 3-2 3 2V12c0-5.52-4.48-10-10-10z" fill="rgba(0,212,255,0.15)" stroke="#00d4ff" stroke-width="1.2"/>
+        <circle cx="10" cy="12" r="1.5" fill="#00d4ff"/>
+        <circle cx="18" cy="12" r="1.5" fill="#00d4ff"/>
+      </svg>
+    </div>
+    GHOST CHAT
+  </div>
+  <div class="status-badge">END-TO-END EPHEMERAL</div>
+</header>
+
+<!-- HOME SCREEN -->
+<div class="main" id="main-wrap">
+<div class="screen active" id="screen-home">
+  <div class="hero-eyebrow">Private by design</div>
+  <h1 class="hero-title">Conversations that<br><em>vanish on command</em></h1>
+  <p class="hero-sub">Generate a timed key, share it with your contact. Chat begins instantly. When time expires, every message is permanently erased — zero trace.</p>
+
+  <div class="action-row">
+    <div class="action-card primary" onclick="showScreen('generate')">
+      <div class="action-icon cyan">🔑</div>
+      <div class="action-label">Generate Key</div>
+      <div class="action-desc">Create a new session and share the key</div>
+    </div>
+    <div class="action-card" onclick="showScreen('join')">
+      <div class="action-icon muted">🚪</div>
+      <div class="action-label">Enter Key</div>
+      <div class="action-desc">Join a session with a key you received</div>
+    </div>
+  </div>
+
+  <div class="features">
+    <span class="feat-pill">⏱ auto-destruct</span>
+    <span class="feat-pill">🔒 key-gated</span>
+    <span class="feat-pill">💨 no logs</span>
+    <span class="feat-pill">👻 vanishing msgs</span>
+  </div>
+</div>
+
+<!-- GENERATE KEY SCREEN -->
+<div class="screen" id="screen-generate">
+  <div class="hero-eyebrow">Create session</div>
+  <h1 class="hero-title" style="font-size:24px">Choose session duration</h1>
+
+  <div class="section-label">// session lifetime</div>
+  <div class="duration-grid">
+    <div class="dur-btn" onclick="selectDur(this, 5*60)">
+      <span class="dur-num">5</span><span class="dur-unit">MINUTES</span>
+    </div>
+    <div class="dur-btn" onclick="selectDur(this, 15*60)">
+      <span class="dur-num">15</span><span class="dur-unit">MINUTES</span>
+    </div>
+    <div class="dur-btn selected" onclick="selectDur(this, 30*60)">
+      <span class="dur-num">30</span><span class="dur-unit">MINUTES</span>
+    </div>
+    <div class="dur-btn" onclick="selectDur(this, 60*60)">
+      <span class="dur-num">1</span><span class="dur-unit">HOUR</span>
+    </div>
+  </div>
+
+  <div class="section-label">// your nickname</div>
+  <input class="nick-input" id="gen-nick" placeholder="Anonymous Ghost" maxlength="20">
+
+  <div id="key-display" style="display:none; width:100%; display:flex; flex-direction:column; gap:12px;">
+    <div class="key-block">
+      <div class="key-label">// SESSION KEY</div>
+      <div class="key-value" id="gen-key" onclick="copyKey()">— — — —</div>
+      <div class="key-expiry">
+        <span class="dot"></span>
+        <span id="key-expiry-label">Expires in 30 min</span>
+      </div>
+    </div>
+    <button class="copy-btn" id="copy-btn" onclick="copyKey()">📋 Copy key to clipboard</button>
+    <button class="btn btn-primary" onclick="startChat('host')">Enter chat room →</button>
+  </div>
+
+  <div id="gen-actions" style="width:100%; display:flex; flex-direction:column; gap:10px;">
+    <button class="btn btn-primary" onclick="generateKey()">Generate key</button>
+    <button class="btn btn-ghost" onclick="showScreen('home')">← Back</button>
+  </div>
+</div>
+
+<!-- JOIN SCREEN -->
+<div class="screen" id="screen-join">
+  <div class="hero-eyebrow">Join session</div>
+  <h1 class="hero-title" style="font-size:24px">Enter your key</h1>
+
+  <div class="section-label">// paste session key</div>
+  <div class="key-input-wrap">
+    <input class="key-input" id="join-key" placeholder="e.g. GHX-4T2-R9K" maxlength="11" oninput="formatKeyInput(this)" onkeydown="handleJoinEnter(event)">
+    <div class="input-hint" id="join-hint">Key format: XXX-XXX-XXX</div>
+  </div>
+
+  <div class="section-label">// your nickname</div>
+  <input class="nick-input" id="join-nick" placeholder="Anonymous Ghost" maxlength="20">
+
+  <div style="width:100%; display:flex; flex-direction:column; gap:10px;">
+    <button class="btn btn-primary" onclick="joinSession()">Join session →</button>
+    <button class="btn btn-ghost" onclick="showScreen('home')">← Back</button>
+  </div>
+</div>
+</div><!-- /main-wrap -->
+
+<!-- CHAT SCREEN (full screen) -->
+<div class="screen" id="screen-chat">
+  <div style="height: 2px; background: var(--navy); flex-shrink:0; width:100%;">
+    <div class="countdown-bar" id="countdown-bar"></div>
+  </div>
+  <div class="chat-header">
+    <div class="chat-session-info">
+      <div class="chat-session-id" id="chat-key-display">GHX-4T2-R9K</div>
+      <div class="chat-timer">
+        <span class="dot"></span>
+        <span id="chat-timer-display">30:00 remaining</span>
+      </div>
+    </div>
+    <div class="chat-controls">
+      <button class="icon-btn" onclick="showInfo()" title="Session info">ℹ️</button>
+      <button class="icon-btn danger" onclick="confirmLeave()" title="Leave & destroy">💀</button>
+    </div>
+  </div>
+
+  <div class="messages-wrap" id="messages-wrap">
+    <div class="msg-row system">
+      <div class="msg-bubble">👻 session started — messages will vanish when time expires</div>
+    </div>
+  </div>
+
+  <div style="max-width:700px; width:100%; align-self:center; flex-shrink:0;">
+    <div style="padding:0 16px 0;">
+      <div class="typing-indicator" id="typing-indicator">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+    </div>
+    <div class="input-bar">
+      <textarea class="msg-textarea" id="msg-input" placeholder="Type a message..." rows="1"
+        onkeydown="handleMsgKey(event)" oninput="autoResize(this); handleTyping()"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPIRE OVERLAY -->
+<div class="expire-overlay" id="expire-overlay">
+  <div class="expire-icon">💨</div>
+  <div class="expire-title">Session expired</div>
+  <div class="expire-sub">All messages have been permanently erased. No trace remains. Start a new session to chat again.</div>
+  <button class="btn btn-primary" style="max-width:260px" onclick="resetApp()">Start new session</button>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ── STATE ──
+let state = {
+  role: null,       // 'host' | 'guest'
+  key: null,
+  duration: 30*60,  // seconds
+  expiresAt: null,
+  myNick: 'Ghost',
+  messages: [],
+  timerInterval: null,
+  channel: null,    // BroadcastChannel
+  isTyping: false,
+  typingTimeout: null,
+  partnerOnline: false
+};
+
+// ── SCREEN NAV ──
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+}
+
+// ── DURATION SELECT ──
+function selectDur(el, secs) {
+  document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.duration = secs;
+}
+
+// ── KEY GENERATION ──
+function generateKey() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  function rand(n) { return Array.from({length:n}, () => chars[Math.floor(Math.random()*chars.length)]).join(''); }
+  state.key = rand(3) + '-' + rand(3) + '-' + rand(3);
+
+  const nick = document.getElementById('gen-nick').value.trim() || 'Ghost';
+  state.myNick = nick;
+
+  // show key
+  document.getElementById('gen-key').textContent = state.key;
+  const mins = state.duration / 60;
+  const label = mins >= 60 ? '1 hour' : mins + ' min';
+  document.getElementById('key-expiry-label').textContent = 'Expires in ' + label;
+
+  document.getElementById('gen-actions').style.display = 'none';
+  document.getElementById('key-display').style.display = 'flex';
+}
+
+function copyKey() {
+  navigator.clipboard.writeText(state.key).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    showTooltip('Key copied to clipboard');
+    setTimeout(() => {
+      btn.textContent = '📋 Copy key to clipboard';
+      btn.classList.remove('copied');
+    }, 2000);
+  }).catch(() => {
+    showTooltip('Copy: ' + state.key);
+  });
+}
+
+// ── KEY INPUT FORMATTING ──
+function formatKeyInput(el) {
+  let v = el.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (v.length > 3) v = v.slice(0,3) + '-' + v.slice(3);
+  if (v.length > 7) v = v.slice(0,7) + '-' + v.slice(7);
+  el.value = v.slice(0,11);
+  document.getElementById('join-hint').textContent = 'Key format: XXX-XXX-XXX';
+  el.classList.remove('error');
+  document.getElementById('join-hint').classList.remove('err');
+}
+
+function handleJoinEnter(e) { if (e.key === 'Enter') joinSession(); }
+
+// ── JOIN SESSION ──
+function joinSession() {
+  const keyVal = document.getElementById('join-key').value.trim().toUpperCase();
+  const nick = document.getElementById('join-nick').value.trim() || 'Ghost';
+
+  if (keyVal.length !== 11) {
+    document.getElementById('join-key').classList.add('error');
+    const h = document.getElementById('join-hint');
+    h.textContent = 'Invalid key format — must be XXX-XXX-XXX';
+    h.classList.add('err');
+    return;
+  }
+
+  state.key = keyVal;
+  state.myNick = nick;
+  state.role = 'guest';
+  startChat('guest');
+}
+
+// ── START CHAT ──
+function startChat(role) {
+  state.role = role;
+  state.expiresAt = Date.now() + state.duration * 1000;
+
+  // BroadcastChannel for cross-tab sync
+  state.channel = new BroadcastChannel('ghost-' + state.key);
+  state.channel.onmessage = handleChannelMsg;
+
+  // init UI
+  document.getElementById('chat-key-display').textContent = state.key;
+  showScreen('chat');
+
+  // announce presence
+  broadcast({ type: 'join', nick: state.myNick });
+
+  // system msg
+  if (role === 'host') {
+    addSystemMsg('You created this session · share key ' + state.key);
+  } else {
+    addSystemMsg('You joined the session · waiting for messages');
+    broadcast({ type: 'join', nick: state.myNick });
+  }
+
+  // start countdown
+  startTimer();
+}
+
+// ── BROADCAST ──
+function broadcast(data) {
+  if (state.channel) state.channel.postMessage({ ...data, from: state.myNick, ts: Date.now() });
+}
+
+function handleChannelMsg(e) {
+  const d = e.data;
+  if (!d) return;
+
+  if (d.type === 'join') {
+    state.partnerOnline = true;
+    addSystemMsg('👤 ' + d.nick + ' joined the session');
+    // echo back so the other side knows you're online
+    broadcast({ type: 'ack', nick: state.myNick });
+  } else if (d.type === 'ack') {
+    state.partnerOnline = true;
+    addSystemMsg('🔗 Connection established with ' + d.nick);
+  } else if (d.type === 'msg') {
+    stopTyping();
+    addMsg(d.nick, d.text, 'them');
+  } else if (d.type === 'typing') {
+    showTyping();
+  } else if (d.type === 'stopped_typing') {
+    stopTyping();
+  } else if (d.type === 'leave') {
+    state.partnerOnline = false;
+    addSystemMsg('👻 ' + d.nick + ' left the session');
+  }
+}
+
+// ── MESSAGES ──
+function addMsg(nick, text, side) {
+  const wrap = document.getElementById('messages-wrap');
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + side;
+
+  const nickEl = document.createElement('div');
+  nickEl.className = 'msg-nick';
+  nickEl.textContent = nick;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.textContent = text;
+
+  const time = document.createElement('div');
+  time.className = 'msg-time';
+  time.textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+  row.appendChild(nickEl);
+  row.appendChild(bubble);
+  row.appendChild(time);
+  wrap.appendChild(row);
+
+  // store in memory
+  state.messages.push({ nick, text, side, ts: Date.now() });
+
+  scrollBottom();
+}
+
+function addSystemMsg(text) {
+  const wrap = document.getElementById('messages-wrap');
+  const row = document.createElement('div');
+  row.className = 'msg-row system';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.textContent = text;
+  row.appendChild(bubble);
+  wrap.appendChild(row);
+  scrollBottom();
+}
+
+function scrollBottom() {
+  const w = document.getElementById('messages-wrap');
+  w.scrollTop = w.scrollHeight;
+}
+
+// ── SEND MESSAGE ──
+function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMsg(state.myNick, text, 'me');
+  broadcast({ type: 'msg', text });
+  input.value = '';
+  autoResize(input);
+  broadcast({ type: 'stopped_typing' });
+}
+
+function handleMsgKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ── TYPING ──
+function handleTyping() {
+  if (!state.isTyping) {
+    state.isTyping = true;
+    broadcast({ type: 'typing' });
+  }
+  clearTimeout(state.typingTimeout);
+  state.typingTimeout = setTimeout(() => {
+    state.isTyping = false;
+    broadcast({ type: 'stopped_typing' });
+  }, 2000);
+}
+
+let typingHideTimeout;
+function showTyping() {
+  document.getElementById('typing-indicator').classList.add('visible');
+  clearTimeout(typingHideTimeout);
+  typingHideTimeout = setTimeout(() => stopTyping(), 3000);
+}
+
+function stopTyping() {
+  document.getElementById('typing-indicator').classList.remove('visible');
+}
+
+// ── TIMER ──
+function startTimer() {
+  updateTimer();
+  state.timerInterval = setInterval(updateTimer, 1000);
+}
+
+function updateTimer() {
+  const remaining = Math.max(0, Math.floor((state.expiresAt - Date.now()) / 1000));
+  const total = state.duration;
+  const fraction = remaining / total;
+
+  // display
+  const h = Math.floor(remaining / 3600);
+  const m = Math.floor((remaining % 3600) / 60);
+  const s = remaining % 60;
+  let label = '';
+  if (h > 0) label = h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  else label = m + ':' + String(s).padStart(2,'0');
+  document.getElementById('chat-timer-display').textContent = label + ' remaining';
+
+  // countdown bar
+  const bar = document.getElementById('countdown-bar');
+  bar.style.width = (fraction * 100) + '%';
+  if (fraction < 0.1) bar.style.background = 'var(--red)';
+  else if (fraction < 0.25) bar.style.background = 'var(--amber)';
+  else bar.style.background = 'var(--cyan)';
+
+  // warn at 1 min
+  if (remaining === 60) addSystemMsg('⚠️ 1 minute remaining — session will self-destruct');
+  if (remaining === 10) addSystemMsg('💣 10 seconds...');
+
+  if (remaining <= 0) {
+    clearInterval(state.timerInterval);
+    expireSession();
+  }
+}
+
+function expireSession() {
+  broadcast({ type: 'leave', nick: state.myNick });
+  // wipe all messages from DOM
+  document.getElementById('messages-wrap').innerHTML = '';
+  state.messages = [];
+  document.getElementById('expire-overlay').classList.add('active');
+}
+
+// ── ACTIONS ──
+function confirmLeave() {
+  if (confirm('Leave and destroy this session? All messages will be erased.')) {
+    clearInterval(state.timerInterval);
+    broadcast({ type: 'leave', nick: state.myNick });
+    if (state.channel) state.channel.close();
+    state.messages = [];
+    resetApp();
+  }
+}
+
+function showInfo() {
+  const remaining = Math.max(0, Math.floor((state.expiresAt - Date.now()) / 1000));
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  alert('Session key: ' + state.key + '\nTime left: ' + m + 'm ' + s + 's\nMessages this session: ' + state.messages.length);
+}
+
+function resetApp() {
+  clearInterval(state.timerInterval);
+  if (state.channel) { state.channel.close(); state.channel = null; }
+  state = { role:null, key:null, duration:30*60, expiresAt:null, myNick:'Ghost', messages:[], timerInterval:null, channel:null, isTyping:false, typingTimeout:null, partnerOnline:false };
+
+  // reset forms
+  document.getElementById('gen-key').textContent = '— — — —';
+  document.getElementById('gen-nick').value = '';
+  document.getElementById('join-key').value = '';
+  document.getElementById('join-nick').value = '';
+  document.getElementById('gen-actions').style.display = 'flex';
+  document.getElementById('key-display').style.display = 'none';
+  document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.dur-btn')[2].classList.add('selected');
+  state.duration = 30*60;
+
+  document.getElementById('expire-overlay').classList.remove('active');
+  document.getElementById('messages-wrap').innerHTML = `
+    <div class="msg-row system">
+      <div class="msg-bubble">👻 session started — messages will vanish when time expires</div>
+    </div>`;
+
+  showScreen('home');
+}
+
+// ── TOOLTIP ──
+function showTooltip(text) {
+  const t = document.getElementById('tooltip');
+  t.textContent = text;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+</script>
+</body>
+</html>
